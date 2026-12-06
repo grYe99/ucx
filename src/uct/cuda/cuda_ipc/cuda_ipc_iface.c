@@ -397,6 +397,7 @@ static void uct_cuda_ipc_complete_event(uct_iface_h tl_iface,
     }
 
     uct_cuda_ipc_unmap_memhandle(cuda_ipc_event->pid, cuda_ipc_event->pid_ns,
+                                 &cuda_ipc_event->remote_uuid,
                                  cuda_ipc_event->d_bptr,
                                  cuda_ipc_event->mapped_addr,
                                  cuda_ipc_event->cuda_device,

@@ -71,6 +71,7 @@ ucs_status_t uct_cuda_ipc_map_memhandle(uct_cuda_ipc_extended_rkey_t *key,
 
 
 void uct_cuda_ipc_unmap_memhandle(pid_t pid, ucs_sys_ns_t pid_ns,
+                                  const CUuuid *remote_uuid,
                                   uintptr_t d_bptr, const void *mapped_addr,
                                   CUdevice cu_dev, int cache_enabled);
 

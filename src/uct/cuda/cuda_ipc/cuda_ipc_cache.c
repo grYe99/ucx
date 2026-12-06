@@ -26,6 +26,7 @@ typedef struct uct_cuda_ipc_cache_hash_key {
     pid_t        pid;
     ucs_sys_ns_t pid_ns;
     CUdevice     cu_device;
+    CUuuid       remote_uuid;
 } uct_cuda_ipc_cache_hash_key_t;
 
 static UCS_F_ALWAYS_INLINE int
@@ -33,7 +34,9 @@ uct_cuda_ipc_cache_hash_equal(uct_cuda_ipc_cache_hash_key_t key1,
                               uct_cuda_ipc_cache_hash_key_t key2)
 {
     return (key1.pid == key2.pid) && (key1.cu_device == key2.cu_device) &&
-           (key1.pid_ns == key2.pid_ns);
+           (key1.pid_ns == key2.pid_ns) &&
+           (memcmp(key1.remote_uuid.bytes, key2.remote_uuid.bytes,
+                   sizeof(key1.remote_uuid.bytes)) == 0);
 }
 
 static UCS_F_ALWAYS_INLINE khint32_t
@@ -41,7 +44,12 @@ uct_cuda_ipc_cache_hash_func(uct_cuda_ipc_cache_hash_key_t key)
 {
     uint64_t value = key.pid ^ ((uint64_t)key.pid_ns << 32) ^
                      ((uint32_t)key.cu_device << 24);
-    return kh_int64_hash_func(value);
+    uint64_t uuid_low, uuid_high;
+
+    memcpy(&uuid_low, key.remote_uuid.bytes, sizeof(uuid_low));
+    memcpy(&uuid_high, key.remote_uuid.bytes + sizeof(uuid_low),
+           sizeof(uuid_high));
+    return kh_int64_hash_func(value ^ uuid_low ^ uuid_high);
 }
 
 KHASH_INIT(cuda_ipc_rem_cache, uct_cuda_ipc_cache_hash_key_t,
@@ -662,10 +670,12 @@ uct_cuda_ipc_cache_destroy_region(uct_cuda_ipc_cache_t *cache, uintptr_t d_bptr,
 }
 
 void uct_cuda_ipc_unmap_memhandle(pid_t pid, ucs_sys_ns_t pid_ns,
+                                  const CUuuid *remote_uuid,
                                   uintptr_t d_bptr, const void *mapped_addr,
                                   CUdevice cu_dev, int cache_enabled)
 {
-    const uct_cuda_ipc_cache_hash_key_t key = {pid, pid_ns, cu_dev};
+    const uct_cuda_ipc_cache_hash_key_t key = {pid, pid_ns, cu_dev,
+                                                  *remote_uuid};
     uct_cuda_ipc_cache_t *cache;
 
     /* checking if the mapped address is the same as the d_bptr
@@ -833,8 +843,9 @@ UCS_PROFILE_FUNC(ucs_status_t, uct_cuda_ipc_map_memhandle,
                  void **mapped_addr, ucs_log_level_t log_level)
 {
     uct_cuda_ipc_rkey_t *key                     = &ext_key->super;
+    /* PID and namespace inode are only unique on the exporting host. */
     const uct_cuda_ipc_cache_hash_key_t hash_key = {key->pid, ext_key->pid_ns,
-                                                    cu_dev};
+                                                    cu_dev, key->uuid};
     uct_cuda_ipc_cache_t *cache;
     ucs_status_t status;
     CUuuid uuid;

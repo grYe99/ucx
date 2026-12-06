@@ -219,6 +219,7 @@ uct_cuda_ipc_post_cuda_async_copy(uct_ep_h tl_ep, uint64_t remote_addr,
     cuda_ipc_event->d_bptr      = (uintptr_t)key->super.super.d_bptr;
     cuda_ipc_event->pid         = key->super.super.pid;
     cuda_ipc_event->pid_ns      = key->super.pid_ns;
+    cuda_ipc_event->remote_uuid = key->super.super.uuid;
     cuda_ipc_event->cuda_device = cuda_device;
     cuda_ipc_event->sgl_mapping = NULL;
     ucs_trace("cuMemcpyDtoDAsync issued :%p dst:%p, src:%p  len:%ld",
@@ -354,6 +355,7 @@ uct_cuda_ipc_post_cuda_sgl_async_copy(uct_ep_h tl_ep, void * const *buffers,
 
         mapping->entries[i].pid         = key->super.super.pid;
         mapping->entries[i].pid_ns      = key->super.pid_ns;
+        mapping->entries[i].remote_uuid = key->super.super.uuid;
         mapping->entries[i].d_bptr      = (uintptr_t)key->super.super.d_bptr;
         mapping->entries[i].mapped_addr = mapped_base_addr;
         mapped_addrs[i]                 = (CUdeviceptr)mapped_addr;

@@ -44,6 +44,7 @@ typedef struct {
 typedef struct {
     pid_t        pid;
     ucs_sys_ns_t pid_ns;
+    CUuuid       remote_uuid;
     uintptr_t    d_bptr;
     void         *mapped_addr;
     CUdevice     cu_dev;
@@ -642,7 +643,8 @@ static void uct_cuda_ipc_rkey_release_unmap_memhandle(uct_rkey_t uct_rkey,
     extended_rkey = &unpacked_rkey->super;
     rkey          = &extended_rkey->super;
 
-    uct_cuda_ipc_unmap_memhandle(rkey->pid, extended_rkey->pid_ns, rkey->d_bptr,
+    uct_cuda_ipc_unmap_memhandle(rkey->pid, extended_rkey->pid_ns,
+                                 &rkey->uuid, rkey->d_bptr,
                                  rkey_handle->mapped_addr, rkey_handle->cu_dev,
                                  uct_cuda_ipc_component.enable_remote_cache);
 }
@@ -800,6 +802,7 @@ uct_cuda_ipc_md_mem_elem_pack(uct_md_h md, uct_mem_h memh, uct_rkey_t rkey,
 
     release_handle->pid         = key->super.super.pid;
     release_handle->pid_ns      = key->super.pid_ns;
+    release_handle->remote_uuid = key->super.super.uuid;
     release_handle->d_bptr      = key->super.super.d_bptr;
     release_handle->mapped_addr = mapped_addr;
     release_handle->cu_dev      = cuda_device;
@@ -812,7 +815,8 @@ static void uct_cuda_ipc_md_mem_elem_release(uct_md_h md, void *release_handle)
 {
     uct_cuda_ipc_mem_elem_release_handle_t *handle = release_handle;
 
-    uct_cuda_ipc_unmap_memhandle(handle->pid, handle->pid_ns, handle->d_bptr,
+    uct_cuda_ipc_unmap_memhandle(handle->pid, handle->pid_ns,
+                                 &handle->remote_uuid, handle->d_bptr,
                                  handle->mapped_addr, handle->cu_dev,
                                  uct_cuda_ipc_component.enable_remote_cache);
     ucs_free(handle);
